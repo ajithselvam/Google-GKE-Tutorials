@@ -2,6 +2,8 @@
 
 This repo implements the six phases of the [GKE Pro Learning Path](.cursor/plans/gke_pro_learning_path_aefbfe26.plan.md) with runnable projects.
 
+**Command reference:** [GKE-COMMANDS.md](GKE-COMMANDS.md) lists all `gcloud` and `kubectl` commands used across the phases.
+
 ## Structure
 
 | Phase | Folder | Contents |
