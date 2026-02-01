@@ -1,0 +1,26 @@
+# PodDisruptionBudget: ensure at least 1 API pod is available during voluntary disruptions
+# (node drain, cluster upgrade). Run 2+ replicas so PDB can be satisfied.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: api-pdb
+  labels:
+    app: api
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: api
+---
+# Optional: PDB for frontend
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: frontend-pdb
+  labels:
+    app: frontend
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: frontend

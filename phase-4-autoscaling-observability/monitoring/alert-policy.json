@@ -1,0 +1,27 @@
+{
+  "displayName": "GKE Learning - API high error rate / unhealthy",
+  "conditions": [
+    {
+      "displayName": "API pod restarts (high)",
+      "conditionThreshold": {
+        "filter": "resource.type=\"k8s_container\" resource.labels.container_name=\"api\" resource.labels.cluster_name=\"${CLUSTER_NAME}\" metric.type=\"kubernetes.io/container/restart_count\"",
+        "aggregations": [
+          {
+            "alignmentPeriod": "300s",
+            "perSeriesAligner": "ALIGN_RATE"
+          }
+        ],
+        "comparison": "COMPARISON_GT",
+        "thresholdValue": 0.1,
+        "duration": "60s"
+      }
+    }
+  ],
+  "combiner": "OR",
+  "enabled": true,
+  "notificationChannels": [],
+  "documentation": {
+    "content": "API pods are restarting frequently. Check logs: kubectl logs -l app=api -f --tail=100",
+    "mimeType": "text/markdown"
+  }
+}

@@ -1,0 +1,100 @@
+# Phase 3: Pipeline to GKE
+# Trigger on push to main: build images, push to Artifact Registry, deploy to GKE.
+# Set _PROJECT_ID, _REGION, _CLUSTER_NAME, _CLUSTER_LOCATION (zone or region) as trigger substitutions.
+
+substitutions:
+  _PROJECT_ID: ${PROJECT_ID}
+  _REGION: us-central1
+  _CLUSTER_NAME: gke-learning-cluster
+  _CLUSTER_LOCATION: us-central1-a
+  _API_IMAGE: ''
+  _FRONTEND_IMAGE: ''
+
+steps:
+  # Build API image
+  - name: 'gcr.io/cloud-builders/docker'
+    id: build-api
+    args:
+      - 'build'
+      - '-t'
+      - '${_REGION}-docker.pkg.dev/${_PROJECT_ID}/gke-learning/gke-api:${SHORT_SHA}'
+      - '-t'
+      - '${_REGION}-docker.pkg.dev/${_PROJECT_ID}/gke-learning/gke-api:latest'
+      - '-f'
+      - 'phase-2-api-frontend/api/Dockerfile'
+      - 'phase-2-api-frontend/api'
+    waitFor: ['-']
+
+  # Build Frontend image
+  - name: 'gcr.io/cloud-builders/docker'
+    id: build-frontend
+    args:
+      - 'build'
+      - '-t'
+      - '${_REGION}-docker.pkg.dev/${_PROJECT_ID}/gke-learning/gke-frontend:${SHORT_SHA}'
+      - '-t'
+      - '${_REGION}-docker.pkg.dev/${_PROJECT_ID}/gke-learning/gke-frontend:latest'
+      - '-f'
+      - 'phase-2-api-frontend/frontend/Dockerfile'
+      - 'phase-2-api-frontend/frontend'
+    waitFor: ['-']
+
+  # Push API image
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', '${_REGION}-docker.pkg.dev/${_PROJECT_ID}/gke-learning/gke-api:${SHORT_SHA}']
+    waitFor: ['build-api']
+
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', '${_REGION}-docker.pkg.dev/${_PROJECT_ID}/gke-learning/gke-api:latest']
+    waitFor: ['build-api']
+
+  # Push Frontend image
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', '${_REGION}-docker.pkg.dev/${_PROJECT_ID}/gke-learning/gke-frontend:${SHORT_SHA}']
+    waitFor: ['build-frontend']
+
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', '${_REGION}-docker.pkg.dev/${_PROJECT_ID}/gke-learning/gke-frontend:latest']
+    waitFor: ['build-frontend']
+
+  # Get GKE credentials and deploy
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    id: deploy
+    entrypoint: gcloud
+    args:
+      - 'container'
+      - 'clusters'
+      - 'get-credentials'
+      - '${_CLUSTER_NAME}'
+      - '--zone=${_CLUSTER_LOCATION}'
+      - '--project=${_PROJECT_ID}'
+    waitFor: ['build-api', 'build-frontend']
+
+  - name: 'gcr.io/cloud-builders/kubectl'
+    id: apply
+    entrypoint: bash
+    args:
+      - '-c'
+      - |
+        set -e
+        export API_IMAGE=${_REGION}-docker.pkg.dev/${_PROJECT_ID}/gke-learning/gke-api:${SHORT_SHA}
+        export FRONTEND_IMAGE=${_REGION}-docker.pkg.dev/${_PROJECT_ID}/gke-learning/gke-frontend:${SHORT_SHA}
+        kubectl apply -f phase-2-api-frontend/k8s/configmap.yaml -f phase-2-api-frontend/k8s/secret.yaml || true
+        sed "s|IMAGE_API_PLACEHOLDER|$API_IMAGE|g" phase-2-api-frontend/k8s/api-deployment.yaml | kubectl apply -f -
+        kubectl apply -f phase-2-api-frontend/k8s/api-service.yaml
+        sed "s|IMAGE_FRONTEND_PLACEHOLDER|$FRONTEND_IMAGE|g" phase-2-api-frontend/k8s/frontend-deployment.yaml | kubectl apply -f -
+        kubectl apply -f phase-2-api-frontend/k8s/frontend-service.yaml
+        kubectl apply -f phase-2-api-frontend/k8s/ingress.yaml
+    env:
+      - 'CLOUDSDK_COMPUTE_ZONE=${_CLUSTER_LOCATION}'
+      - 'CLOUDSDK_CORE_PROJECT=${_PROJECT_ID}'
+    waitFor: ['deploy']
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+
+images:
+  - '${_REGION}-docker.pkg.dev/${_PROJECT_ID}/gke-learning/gke-api:${SHORT_SHA}'
+  - '${_REGION}-docker.pkg.dev/${_PROJECT_ID}/gke-learning/gke-api:latest'
+  - '${_REGION}-docker.pkg.dev/${_PROJECT_ID}/gke-learning/gke-frontend:${SHORT_SHA}'
+  - '${_REGION}-docker.pkg.dev/${_PROJECT_ID}/gke-learning/gke-frontend:latest'

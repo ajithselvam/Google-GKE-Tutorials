@@ -1,0 +1,6 @@
+{
+  "name": "hello-gke",
+  "version": "1.0.0",
+  "description": "Phase 1: Hello GKE minimal app",
+  "main": "app.js"
+}

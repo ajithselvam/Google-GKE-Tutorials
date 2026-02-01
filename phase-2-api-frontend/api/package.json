@@ -1,0 +1,6 @@
+{
+  "name": "gke-api",
+  "version": "1.0.0",
+  "description": "Phase 2: Backend API for GKE",
+  "main": "server.js"
+}

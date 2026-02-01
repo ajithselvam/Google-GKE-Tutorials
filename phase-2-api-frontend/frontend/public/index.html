@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GKE API + Frontend</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 600px; margin: 2rem auto; padding: 0 1rem; }
+    .message { padding: 1rem; background: #f0f0f0; border-radius: 8px; margin-top: 1rem; }
+    .error { background: #fee; }
+  </style>
+</head>
+<body>
+  <h1>Phase 2: API + Frontend on GKE</h1>
+  <p>API base URL is set via <code>window.API_BASE</code> (from ConfigMap).</p>
+  <button id="fetch">Fetch from API</button>
+  <div id="out" class="message"></div>
+  <script>
+    const API_BASE = window.API_BASE || '/api';
+    document.getElementById('fetch').onclick = async () => {
+      const out = document.getElementById('out');
+      out.className = 'message';
+      out.textContent = 'Loading...';
+      try {
+        const r = await fetch(API_BASE + '/hello');
+        const data = await r.json();
+        out.textContent = data.message || JSON.stringify(data);
+      } catch (e) {
+        out.className = 'message error';
+        out.textContent = 'Error: ' + e.message;
+      }
+    };
+  </script>
+</body>
+</html>

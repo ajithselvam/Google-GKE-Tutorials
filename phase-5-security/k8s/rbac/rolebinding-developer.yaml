@@ -1,0 +1,19 @@
+# RoleBinding: bind the developer Role to a user or group.
+# Replace SUBJECT_NAME with the Google identity (e.g. user:foo@example.com or group:developers@example.com).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: developer-binding
+  namespace: gke-learning
+subjects:
+  - kind: User
+    name: "user:developer@example.com"
+    apiGroup: rbac.authorization.k8s.io
+  # For Google group (uncomment and set your group):
+  # - kind: Group
+  #   name: "group:developers@example.com"
+  #   apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: Role
+  name: developer
+  apiGroup: rbac.authorization.k8s.io

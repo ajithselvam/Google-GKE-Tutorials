@@ -1,0 +1,15 @@
+# Role: allow developers to deploy and view resources in namespace gke-learning only.
+# Permissions: get/list/watch/create/update/patch/delete Deployments, Pods, Services, ConfigMaps, etc.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: developer
+  namespace: gke-learning
+rules:
+  - apiGroups: ["", "apps", "networking.k8s.io"]
+    resources: ["pods", "pods/log", "deployments", "replicasets", "services", "configmaps", "secrets", "ingresses"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["namespaces"]
+    resourceNames: ["gke-learning"]
+    verbs: ["get"]

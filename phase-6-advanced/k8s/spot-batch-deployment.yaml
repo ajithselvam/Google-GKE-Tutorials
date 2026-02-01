@@ -1,0 +1,35 @@
+# Example: batch or non-critical workload that tolerates Spot (preemptible) nodes.
+# Schedule on the spot node pool by adding the toleration.
+# Use with: kubectl apply -f phase-6-advanced/k8s/spot-batch-deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: batch-worker
+  labels:
+    app: batch-worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: batch-worker
+  template:
+    metadata:
+      labels:
+        app: batch-worker
+    spec:
+      tolerations:
+        - key: cloud.google.com/gke-preemptible
+          operator: Equal
+          value: "true"
+          effect: NoSchedule
+      containers:
+        - name: worker
+          image: busybox
+          command: ["sh", "-c", "echo Batch job; sleep 3600"]
+          resources:
+            requests:
+              memory: "32Mi"
+              cpu: "50m"
+            limits:
+              memory: "64Mi"
+              cpu: "100m"
